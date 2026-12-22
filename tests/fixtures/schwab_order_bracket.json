@@ -1,0 +1,20 @@
+{
+  "session": "NORMAL", "duration": "DAY", "orderType": "LIMIT", "complexOrderStrategyType": "NONE",
+  "quantity": 10.0, "filledQuantity": 0.0, "remainingQuantity": 10.0, "price": 101.5,
+  "orderLegCollection": [{"orderLegType": "EQUITY", "legId": 1,
+    "instrument": {"assetType": "EQUITY", "cusip": "000000000", "symbol": "TEST", "instrumentId": 1},
+    "instruction": "BUY", "positionEffect": "OPENING", "quantity": 10.0}],
+  "orderStrategyType": "TRIGGER", "orderId": 900001, "cancelable": true, "editable": true,
+  "status": "WORKING", "enteredTime": "2026-12-17T15:01:02+0000", "accountNumber": "TEST0000",
+  "childOrderStrategies": [{"orderStrategyType": "OCO", "childOrderStrategies": [
+    {"session": "NORMAL", "duration": "GOOD_TILL_CANCEL", "orderType": "LIMIT", "price": 110.0, "quantity": 10.0,
+     "filledQuantity": 0.0, "orderLegCollection": [{"orderLegType": "EQUITY", "legId": 1,
+       "instrument": {"assetType": "EQUITY", "symbol": "TEST"}, "instruction": "SELL", "quantity": 10.0}],
+     "orderStrategyType": "SINGLE", "orderId": 900002, "cancelable": true, "status": "AWAITING_PARENT_ORDER",
+     "enteredTime": "2026-12-17T15:01:02+0000", "accountNumber": "TEST0000"},
+    {"session": "NORMAL", "duration": "GOOD_TILL_CANCEL", "orderType": "STOP", "stopPrice": 97.25, "quantity": 10.0,
+     "filledQuantity": 0.0, "orderLegCollection": [{"orderLegType": "EQUITY", "legId": 1,
+       "instrument": {"assetType": "EQUITY", "symbol": "TEST"}, "instruction": "SELL", "quantity": 10.0}],
+     "orderStrategyType": "SINGLE", "orderId": 900003, "cancelable": true, "status": "AWAITING_PARENT_ORDER",
+     "enteredTime": "2026-12-17T15:01:02+0000", "accountNumber": "TEST0000"}]}]
+}

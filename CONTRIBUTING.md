@@ -1,6 +1,6 @@
 # Contributing
 
-Countersign is in design phase. The most useful contribution right now is an issue that shows how the two-channel rule, the risk gate or any of the [release invariants](SECURITY.md#invariants) could be bypassed. Security problems go through private vulnerability reporting, not a public issue — see [SECURITY.md](SECURITY.md).
+Countersign is an early alpha. The most useful contribution right now is an issue that shows how the two-channel rule, the risk gate or any of the [release invariants](SECURITY.md#invariants) could be bypassed. Security problems go through private vulnerability reporting, not a public issue — see [SECURITY.md](SECURITY.md).
 
 ## Pull requests
 

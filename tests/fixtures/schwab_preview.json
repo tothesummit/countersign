@@ -1,0 +1,12 @@
+{
+  "orderId": 0,
+  "orderStrategy": {"accountNumber": "TEST0000", "status": "ACCEPTED", "orderType": "LIMIT"},
+  "orderValidationResult": {
+    "alerts": [{"validationRuleName": "x", "message": "Your order is outside the market hours", "activityMessage": "Your order will be held until the market opens"}],
+    "warns": [{"validationRuleName": "y", "message": "Limit price is far from the market", "activityMessage": "Limit price is far from the market"}],
+    "rejects": [{"validationRuleName": "z", "message": "Insufficient buying power", "activityMessage": "Insufficient buying power"}],
+    "reviews": []
+  },
+  "commissionAndFee": {"commission": {"commissionLegs": [{"commissionValues": [{"value": 0.0, "type": "COMMISSION"}]}]}},
+  "orderBalance": {"orderValue": 1015.0, "projectedAvailableFund": 0, "projectedBuyingPower": 0}
+}

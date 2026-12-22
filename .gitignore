@@ -7,3 +7,12 @@
 *.key
 secrets/
 credentials*
+.venv/
+__pycache__/
+*.egg-info/
+web/node_modules/
+countersign/web/dist/
+.pytest_cache/
+MORNING.md
+.claude/
+morning-shots/

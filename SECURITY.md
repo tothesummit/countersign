@@ -1,6 +1,6 @@
 # Security
 
-Countersign is designed to place trades in real brokerage accounts. Everything below is a design commitment, not a description of shipped code — **there is no code yet.** The threat model is published first so it can be challenged before an implementation exists.
+Countersign is designed to place trades in real brokerage accounts. The threat model was published before any code, so it could be challenged first. The code now exists as an alpha, and the invariants below are tests that run on every commit. The exceptions are features not built yet, such as armed agents, where this page is still a commitment.
 
 ## Threat model
 
@@ -11,9 +11,10 @@ Countersign is designed to place trades in real brokerage accounts. Everything b
 | **Credential theft** | A config file or backup containing broker tokens is exfiltrated. | Tokens live only in the OS keychain. Nothing credential-shaped is written to disk, logs, backups or the journal. |
 | **Malicious shared agent** | Someone shares an agent that trades against the person who imports it. | Imported agents arrive `paused` and preview-only and cannot arm themselves. There is no marketplace that can execute. |
 | **Expired or stale auth** | An expired token silently serves cached positions as current. | Hard stop with a specific, loud error. Never a cached fallback presented as live data. |
-| **Tampered release** | A modified binary or install script steals credentials. | Signed releases, published checksums, reproducible builds. No `curl \| sh` installation. |
+| **Tampered release** | A modified binary or install script steals credentials. | Releases are built by this repository's public workflow, with published checksums and a signed provenance attestation you can verify. No `curl \| sh` installation. |
 | **Runaway agent** | An armed agent fires repeatedly on a flapping condition. | Per-agent fire limits and cool-downs, plus a global kill switch: `countersign halt`. |
-| **Local compromise** | Malware is already running on the user's machine. | Out of scope to fully defend. Execution can be disabled per account, and broker-side revocation steps are documented for every adapter. |
+| **A coding agent with a terminal** | An agent helping with setup runs commands as you, so it could call the local page or read what you can read. | Not something Countersign can block. Keep execution off and type keys yourself while one is running: [set up with an AI agent](docs/ai-agent-setup.md#4-before-you-turn-execution-on). |
+| **Local compromise** | Malware is already running on the user's machine. | Out of scope to fully defend. Execution can be disabled per account, and broker-side revocation steps are [documented for every adapter](docs/setup.md#update-remove-revoke). |
 
 ## Invariants
 

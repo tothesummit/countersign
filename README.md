@@ -10,24 +10,68 @@
 A self-hosted agent that turns what you type into an order ticket, checks it against your own rules,<br>
 and routes it to your own brokerage — only after you approve it.
 
-[![status](https://img.shields.io/badge/status-design_phase-0071e3?style=flat-square)](#roadmap)
+[![status](https://img.shields.io/badge/status-alpha-0071e3?style=flat-square)](#roadmap)
 [![runs on](https://img.shields.io/badge/runs_on-your_machine-1d1d1f?style=flat-square)](#faq)
-[![first adapter](https://img.shields.io/badge/first_adapter-Schwab-1d1d1f?style=flat-square)](#brokers)
+[![brokers](https://img.shields.io/badge/brokers-Schwab_·_Alpaca-1d1d1f?style=flat-square)](#brokers)
 [![license](https://img.shields.io/badge/license-AGPL--3.0-86868b?style=flat-square)](LICENSE)
 
-[How it works](#how-it-works) · [Security](SECURITY.md) · [Architecture](docs/architecture.md) · [Brokers](#brokers) · [Roadmap](#roadmap) · [FAQ](#faq)
+[Try it](#try-it) · [Setup](docs/setup.md) · [Set up with an AI agent](docs/ai-agent-setup.md) · [How it works](#how-it-works) · [Security](SECURITY.md) · [Architecture](docs/architecture.md) · [Brokers](#brokers) · [Roadmap](#roadmap) · [FAQ](#faq)
 
 <br>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-ticket-dark.png">
-  <img src="docs/assets/readme-ticket-light.png" width="680" alt="An instruction — sell a third of my AAPL in the Roth if it closes below the 50-day — compiled into a ticket with explicit fields, risk-gate checks, and an approve button.">
-</picture>
+<img src="docs/assets/compile.jpg" width="520" alt="The Agents panel in demo mode: sell a third of my AAPL in the individual account if it closes below the 50-day, compiled into a trigger, a ticket and caps, with what it assumed and a Save, paused button.">
 
 </div>
 
 > [!IMPORTANT]
-> **Design phase — there is no runnable code yet.** The architecture, schema and threat model are published before the implementation, on purpose: software that can place trades should be reviewable before it can touch an account.
+> **Alpha (v0.2).** Countersign runs: a local trading terminal for stocks and options, with a pinned approval panel every order has to pass, on Alpaca, Schwab or a built-in simulator. Execution is off for every account until you turn it on, and agents can only run in preview. Placing, changing and cancelling are tested on an Alpaca paper account; Schwab reads and order previews are tested on a real login. **No live order has been placed at any broker yet.** Use small size, or the demo, until it has a track record.
+
+## Try it
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/), then:
+
+```bash
+uv tool install --python 3.12 https://github.com/tothesummit/countersign/releases/download/v0.2.0a1/countersign-0.2.0a1-py3-none-any.whl
+countersign up --demo
+```
+
+The demo opens in your browser on a simulated broker. It needs no keys and can't reach a real account.
+
+**[Setup guide](docs/setup.md)**: connect Alpaca or Schwab, set your limits, install from source, revoke access, fix common problems.
+
+**[Set up with an AI agent](docs/ai-agent-setup.md)**: a prompt to paste into Claude Code or Codex. It installs Countersign and checks your broker connection; you keep the keys, the login and every order.
+
+**In its own window:** install with the desktop extra and run `countersign up --window`. [How](docs/setup.md#desktop-window)
+
+`countersign halt` stops everything from another terminal. `countersign resume` asks you to type `RESUME`.
+
+## The terminal
+
+<img src="docs/assets/terminal.jpg" width="900" alt="The Trade workspace in demo mode: two watchlists, a five-minute chart with studies and a risk-and-reward drawing, a price ladder, positions, the message board and the approval panel.">
+
+Four workspaces share one symbol, one account and one approval panel.
+
+| Workspace | What's there |
+|---|---|
+| **Trade** | Up to six charts at any interval from a minute to a year, and more in windows of their own. 48 studies, 14 drawing tools (pitchfork, fib retracement and extension, anchored VWAP, risk and reward), volume by price, comparison and replay. A price ladder with volume and profit at each price, an order ticket, time and sales, two watchlists, headlines where the broker supplies them, positions and working orders. Find a symbol by company name. Save layouts by name. Drag an order on the chart to move it. |
+| **Options** | The chain with greeks, and a builder for up to four legs at one net price: verticals, condors, butterflies, calendars, covered calls. Profit and loss against price, date and volatility, with break-evens and the most you can lose. |
+| **Portfolio** | Greeks for every position, the whole book restated in shares of one index, close and roll. |
+| **Review** | Your finished trades, from the journal: win rate, profit factor, worst stretch, by symbol, hour, time held or tag. Add notes, export to CSV. |
+
+Orders: market, limit, stop, stop limit, trailing stop, on the close, a target and stop pair on something you hold, and brackets with up to three targets. Size by shares, dollars, or what you're willing to lose.
+
+**One formula language** drives studies, watchlist columns and alerts:
+
+```
+fast = ema(close, 9)
+crosses_above(fast, vwap()) and volume > 1.5 * sma(volume, 20)[1]
+```
+
+It is arithmetic on price bars and nothing else. It can't read a file, reach the network or place an order, so a formula someone sends you can be wrong but not dangerous.
+
+**Coming from thinkorswim or TradingView?** The daily tools are here: ladder, multi-chart, drawing, custom studies, spreads, risk curves, replay. Not here: a market scanner, futures, forex or crypto, strategy backtesting, conditional orders, an earnings calendar, historical option chains, a mobile app. Both of those have far bigger study libraries.
+
+What's in, what's later and what's left out on purpose: [`docs/spec-v0.2.md`](docs/spec-v0.2.md)
 
 ## The problem
 
@@ -45,14 +89,15 @@ You write what you want. Countersign turns it into a ticket with every field exp
 
 | You type | It becomes |
 |---|---|
-| `sell a third of my AAPL in the roth if it closes below the 50-day` | Conditional sell · 100 sh · Roth · triggers on a daily close under the 50-day SMA |
-| `buy $2,000 of VTI in the roth on the first of every month` | Recurring buy · notional · armed agent with a per-fire cap |
-| `if SPY closes below its 200-day, put 20% of the trading account into SGOV` | Conditional buy · sized at trigger · starts paused |
-| `tell me if anything I own closes 8% below cost — don't sell` | Alert-only agent · cannot place orders |
+| `sell a third of my AAPL in the individual account if it closes below the 50-day` | A conditional sell, a third of what that account holds when the daily close crosses under the 50-day simple average |
+| `buy $2,000 of VTI in the IRA on the first of every month` | A monthly buy, capped at $2,000 each time |
+| `if SPY closes below its 200-day, put 5% of the individual account into SGOV, at most $5,000` | A conditional buy, sized when it fires, under your cap |
+| `tell me if anything I own closes 8% below cost — don't sell` | An alert on every stock you hold. It can't place orders |
+| `buy 10 AAPL limit 190 stop 180 in the IRA` | A filled-in ticket: limit buy with a stop attached |
 
-Anything ambiguous — *which* account, shares or dollars, market or limit — becomes an explicit field on the ticket, or a question back to you. Nothing is inferred silently.
+All five work in `countersign up --demo` with no model key, and a test compiles each one from this table.
 
-<sub>Illustrative examples.</sub>
+**Exact, or it asks.** Leave out the account or the most it may spend and it asks, and you answer in the same box. Say something it can't represent and it quotes the words back instead of drafting the nearest thing: "the first Monday of every month" never turns into "every Monday".
 
 ## How it works
 
@@ -86,17 +131,17 @@ Detail: [`docs/architecture.md`](docs/architecture.md)
 | **Read-only until you say otherwise.** | Execution is a per-account switch, off by default. |
 | **Nothing arms itself.** | New and imported agents start paused. `countersign halt` stops everything. |
 
-Eight threats, their failure modes, and five release invariants: [`SECURITY.md`](SECURITY.md)
+Nine threats, their failure modes, and five release invariants: [`SECURITY.md`](SECURITY.md)
 
 ## Brokers
 
 | Broker | Status | Notes |
 |---|---|---|
-| Charles Schwab | **First adapter** | Read-only in v0.1 · trading in v0.2 |
-| Interactive Brokers | Planned | v0.3 |
-| Alpaca | Planned | v0.3 |
-| Tradier | Planned | After v0.3 |
-| tastytrade | Planned | After v0.3 |
+| Charles Schwab | **Alpha** | Account data, quotes, options and order previews checked on a real login; first live orders pending |
+| Alpaca | **Alpha** | Paper by default. Quotes, bars, positions, option chains, placing, changing and cancelling checked on a real paper account |
+| Interactive Brokers | Planned | v0.5 |
+| Tradier | Planned | After v0.5 |
+| tastytrade | Planned | After v0.5 |
 | Fidelity | Not possible | No retail trading API |
 | Vanguard | Not possible | No retail trading API |
 
@@ -104,28 +149,15 @@ Adapters talk to each broker's own API. Countersign will not route your credenti
 
 ## Agents
 
-Standing instructions compile to the same typed ticket and pass the same risk gate.
+Standing instructions compile to the same typed ticket and pass the same risk gate. An agent watches a price, a move from the prior close or from your cost, a daily close against a moving average, or the calendar, then alerts you or sizes a buy or a sell. Orders from an agent can't carry a stop yet, and it watches one condition at a time.
 
 | State | What it does |
 |---|---|
 | `paused` | Nothing. Every new or imported agent starts here. |
 | `preview` | Evaluates its trigger and journals what it *would* have done. Routes nothing. |
-| `armed` | Produces tickets through the full pipeline, inside its caps. |
+| `armed` | Produces tickets through the full pipeline, inside its caps. *Not built yet.* |
 
-```console
-$ countersign agent new "if SPY closes below its 200-day, put 20% of the trading account into SGOV"
-
-  compiled   a2 · buy · SGOV · notional
-  sizing     20% of Trading ····7730, recomputed at trigger
-  trigger    SPY daily close < 200-day SMA
-  resolved   "200-day" → simple moving average, 200 sessions
-  state      PAUSED
-
-  countersign agent preview a2   see what it would have done
-  countersign agent arm a2       start acting, inside your caps
-```
-
-<sub>Planned CLI. Illustrative only.</sub>
+You write agents in the Agents tab. Type an instruction, read the compiled spec and its assumptions, save it (paused), and switch it to preview to see what it would have sent. The compiler uses your own model key (Anthropic, any OpenAI-compatible API, or a local model), or a built-in reader that needs no key. The built-in reader knows a fixed set of phrasings. A model understands freer English, but it can misread you, so check the compiled fields before you save.
 
 Triggers evaluate while your machine is awake — a real cost of self-hosting. Where a broker supports native conditional orders, simple triggers can live at the broker instead.
 
@@ -134,22 +166,31 @@ Triggers evaluate while your machine is awake — a real cost of self-hosting. W
 ```
 .
 ├── LICENSE                AGPL-3.0
+├── AGENTS.md              rules for AI agents working here or setting it up
 ├── CONTRIBUTING.md        contribution terms
 ├── README.md
 ├── SECURITY.md            threat model · release invariants
+├── pyproject.toml
+├── countersign/           the Python package: order path, risk gate, adapters, agents, API, CLI
+├── web/                   the React front-end, built into countersign/web/dist
+├── tests/                 including the release invariants
 └── docs/
+    ├── setup.md           install, brokers, rules, revoking access, troubleshooting
+    ├── ai-agent-setup.md  have Claude Code or Codex set it up, safely
     ├── architecture.md    trust boundary · OrderIntent · adapters · agents
+    ├── spec-v0.2.md       what a full trading terminal needs, and what of it is here
     ├── index.html         project website, served from /docs
     └── assets/            logos, README images, social preview
 ```
 
 ## Roadmap
 
-- [ ] **Design** — architecture, `OrderIntent` schema, adapter interface, threat model *(in progress)*
-- [ ] **v0.1 — Schwab, read-only.** Sync, mark and reconcile. The compiler produces tickets; nothing routes.
-- [ ] **v0.2 — Schwab, trading.** Execution behind a per-account switch, with the risk gate and approval.
-- [ ] **v0.3 — IBKR and Alpaca.** Adapters two and three; the interface proves itself or gets rewritten.
-- [ ] **v0.4 — Agents.** Standing instructions with the `paused → preview → armed` lifecycle.
+- [x] **Design** — architecture, `OrderIntent` schema, adapter interface, threat model
+- [x] **v0.1 — Terminal (alpha).** Chart, ladder, ticket and approval panel on Schwab, Alpaca and a simulator. Execution behind a per-account switch, the risk gate, the journal, halt. Agents in `paused` and `preview`. Alerts.
+- [x] **v0.2 — The full terminal (alpha).** Options, formulas, portfolio greeks, trade review, more order types.
+- [ ] **v0.3 — Schwab, proven.** First live orders at one share, reconcile, and whatever they teach.
+- [ ] **v0.4 — Armed agents.** The last step of the `paused → preview → armed` lifecycle, behind its own confirmation. Conditional orders come with it.
+- [ ] **v0.5 — IBKR.** The interface proves itself or gets rewritten.
 
 ## FAQ
 
@@ -162,7 +203,7 @@ No. Your money stays at your own brokerage. Countersign is software on your mach
 <details>
 <summary><strong>Does it tell me what to buy?</strong></summary><br>
 
-No. It ships no signals, no watchlists, no strategies. You bring the decisions; it builds the machine that carries them out and keeps you honest about what you actually instructed.
+No. It ships no signals, no picks, no strategies. The watchlist is yours to fill. You bring the decisions; it builds the machine that carries them out and keeps you honest about what you actually instructed.
 </details>
 
 <details>
@@ -192,13 +233,13 @@ Triggers don't evaluate. That's an honest cost of self-hosting. Where a broker s
 <details>
 <summary><strong>Can I use it today?</strong></summary><br>
 
-No. This is the design, not an implementation. v0.1 is read-only Schwab — sync, mark and reconcile, with the compiler producing tickets that route nowhere.
+As an alpha, yes — see [Try it](#try-it). `countersign up --demo` runs the whole terminal on a simulated broker with no keys. On a real account, execution stays off until you turn it on for that account by typing its name, and every order still waits for you to press Send.
 </details>
 
 <details>
-<summary><strong>Why publish a design with no code?</strong></summary><br>
+<summary><strong>Why was the design published before the code?</strong></summary><br>
 
-Because the security model is the product. A threat model published after an implementation is a description of what got built; published first, it's a commitment that can be argued with while changing it is still cheap.
+Because the security model is the product. A threat model published after an implementation is a description of what got built; published first, it's a commitment that can be argued with while changing it is still cheap. The invariants in it are now tests that run on every commit.
 </details>
 
 <details>

@@ -1,0 +1,37 @@
+# Push a tag like v0.2.0a1 to test, build and publish that version.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+      - run: npm ci && npm run build
+        working-directory: web
+      - run: pip install build -e '.[dev]' && pytest -q
+      - name: Build the wheel and check it matches the tag
+        run: |
+          python -m build --wheel
+          test -f "dist/countersign-${GITHUB_REF_NAME#v}-py3-none-any.whl"
+          cd dist && sha256sum *.whl > SHA256SUMS
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: dist/*.whl
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --verify-tag --prerelease --title "Countersign $GITHUB_REF_NAME" --notes-file "docs/releases/$GITHUB_REF_NAME.md"
+        env:
+          GH_TOKEN: ${{ github.token }}
