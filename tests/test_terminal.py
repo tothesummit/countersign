@@ -66,7 +66,9 @@ def test_no_order_model_or_agent_code_reads_news():
         assert not names & {"Headline", "news"}, f
 
 
-def test_doctor_passes_the_demo_and_says_nothing_private(capsys):
+def test_doctor_passes_the_demo_and_says_nothing_private(capsys, tmp_path, monkeypatch):
+    (tmp_path / "index.html").touch()
+    monkeypatch.setattr("countersign.api.app._dist", lambda: tmp_path)
     assert cli.main(["doctor", "--demo"]) == 0
     out = capsys.readouterr().out
     assert "Nothing was sent" in out and "DEMO-1" not in out and "100000" not in out
