@@ -6,6 +6,7 @@ Quotes come from the data API (IEX feed by default, which the free plan includes
 from __future__ import annotations
 
 import datetime as dt
+import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -13,7 +14,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
-from countersign import keys, options
+from countersign import keys, options, scan
 from countersign.broker.base import Adapter, AuthExpired, BrokerError, OrderRefused, rank
 from countersign.order.approve import ApprovedTicket
 from countersign.types import (Account, AuthStatus, Bar, BrokerPreview, Capabilities, Chain, Headline, Intent, Listing,
@@ -33,6 +34,10 @@ STATUS = {"new": "working", "accepted": "working", "pending_new": "working", "pa
 def px(v: float) -> str:
     """Cents from $1 up, hundredths of a cent below."""
     return f"{v:.2f}" if v >= 1 else f"{v:.4f}"
+
+
+def _day(at: str | None) -> dt.date | None:
+    return dt.datetime.fromisoformat(re.sub(r"\.\d+", "", at).replace("Z", "+00:00")).astimezone(ET).date() if at else None
 
 
 def option_row(symbol: str, d: dict) -> OptionQuote:
@@ -127,6 +132,7 @@ class AlpacaAdapter(Adapter):
     id = "alpaca"
     name = "Alpaca"
     poll_s = 2.0
+    market_note = "Regular hours only, 15 minutes old: Alpaca's free full-market feed."
 
     def __init__(self, live: bool = False, feed: str = "iex", client: httpx.Client | None = None):
         self.live, self.feed = live, feed
@@ -139,6 +145,7 @@ class AlpacaAdapter(Adapter):
         self._lock = threading.Lock()
         self._label: str | None = None
         self._listed: list[Listing] = []
+        self._otc: set[str] = set()
 
     # ------------------------------------------------------------ http
     def _http(self) -> httpx.Client:
@@ -235,11 +242,30 @@ class AlpacaAdapter(Adapter):
                            change_pct=(last / pc - 1) * 100 if last and pc else None, at=time.time())
         return out
 
-    def search(self, text: str) -> list[Listing]:
+    def _assets(self) -> list[Listing]:
         if not self._listed:
             rows = self._json("GET", f"{self.base}/v2/assets", params={"status": "active", "asset_class": "us_equity"})
             self._listed = [Listing(symbol=a["symbol"], name=a.get("name") or "") for a in rows if a.get("tradable")]
-        return rank(text, self._listed)
+            self._otc = {a["symbol"] for a in rows if a.get("exchange") == "OTC"}
+        return self._listed
+
+    def search(self, text: str) -> list[Listing]:
+        return rank(text, self._assets())
+
+    def market(self) -> list[tuple[Listing, Quote]]:
+        """The free IEX feed sees about 2% of volume, so a scan uses the full-market feed, which is free 15 minutes late."""
+        rows = [x for x in self._assets() if x.symbol not in self._otc and scan.ordinary(x)]
+        get = lambda i: self._json("GET", f"{DATA}/v2/stocks/snapshots", params={  # noqa: E731
+            "symbols": ",".join(x.symbol for x in rows[i:i + 1000]), "feed": "delayed_sip"})
+        snaps: dict[str, dict] = {}
+        for part in self._pool.map(get, range(0, len(rows), 1000)):
+            snaps |= {s: d for s, d in (part or {}).items() if d and d.get("dailyBar") and d.get("prevDailyBar")}
+        out = []
+        for x in rows:
+            if d := snaps.get(x.symbol):
+                day, was = d["dailyBar"], d["prevDailyBar"]["c"]
+                out.append((_day(day["t"]), x, Quote(symbol=x.symbol, last=day["c"], prev_close=was, change_pct=(day["c"] / was - 1) * 100 if was else None, volume=day["v"])))
+        return scan.today(out)
 
     def news(self, symbol: str) -> list[Headline]:
         d = self._json("GET", f"{DATA}/v1beta1/news", params={"symbols": symbol, "limit": 30})

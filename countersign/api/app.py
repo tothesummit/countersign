@@ -23,7 +23,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
-from countersign import __version__, alerts, bars as intervals, columns, formula, grammar, journal, keys, options, paths, portfolio, studies
+from countersign import __version__, alerts, bars as intervals, columns, formula, grammar, journal, keys, options, paths, portfolio, scan, studies
 from countersign import review as reviews
 from countersign.agents import runner as agents
 from countersign.broker.base import Adapter, AuthExpired, BrokerError
@@ -166,6 +166,7 @@ def create_app(adapter: Adapter, demo: bool = False, port: int = 8765, backgroun
     allowed_origins = {f"http://127.0.0.1:{port}", f"http://localhost:{port}"}
     pending_login: dict = {}
     cache = intervals.Cache(adapter)
+    market = scan.Market(adapter)
     workers: list = []
 
     # ------------------------------------------------------------ guards
@@ -292,6 +293,10 @@ def create_app(adapter: Adapter, demo: bool = False, port: int = 8765, backgroun
     @app.get("/api/search")
     def search(q: str = Query(..., min_length=1, max_length=40)):
         return [x.model_dump() for x in adapter.search(q)]
+
+    @app.post("/api/scan")
+    def scan_market(f: scan.Filters):
+        return market.scan(f)
 
     @app.get("/api/news/{symbol}")
     def news(symbol: str):

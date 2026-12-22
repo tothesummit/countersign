@@ -15,7 +15,7 @@ or endorsed by Schwab.
 Three lessons from it shape the design:
 
 1. **One engine, many surfaces.** The most powerful idea in that platform is that one small
-   formula language drives chart studies, alerts, watchlist columns and scans. Ours drives the first three.
+   formula language drives chart studies, alerts, watchlist columns and scans. Ours drives the first three; the scanner has fixed filters.
 2. **The order is a structure, not a click.** Entries carry their exits. Exits cancel each other.
    Options orders are several legs at one price.
 3. **Risk is a picture.** Options traders decide from a profit-and-loss curve, not a price.
@@ -93,7 +93,8 @@ already journals every order with the words that produced it, so a trade review 
 | Find a symbol by company name; paste or copy a whole list | Now | |
 | Headlines for a symbol | Now | Alpaca and demo; Schwab's API has none. Read only: a headline can't fill a ticket |
 | Economic and earnings calendars | Later | neither broker API supplies them |
-| Scan for a condition, over your lists or the whole market | No | left out for now; sorting a list by your own column covers part of it |
+| Scan the whole US market by price, change on the day and volume | Now | regular hours; Alpaca's free feed runs 15 minutes late |
+| Scan for a formula | No | it needs price history for every stock; sorting a list by your own column covers part of it |
 
 ### Alerts
 

@@ -19,7 +19,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from zoneinfo import ZoneInfo
 
-from countersign import keys, options
+from countersign import keys, options, scan
 from countersign.broker.base import Adapter, AuthExpired, BrokerError, OrderRefused, rank
 from countersign.broker.schwab import orders as so
 from countersign.order.approve import ApprovedTicket
@@ -89,6 +89,7 @@ class SchwabAdapter(Adapter):
     name = "Schwab"
     poll_s = 2.0
     native = tuple(MINUTES)
+    market_note = "Regular hours only."
 
     def __init__(self, client=None):
         self._client = client                   # tests pass a mock
@@ -245,6 +246,22 @@ class SchwabAdapter(Adapter):
             return {}
         raw = _ok(self._get().get_quotes([so.stock(s) for s in symbols]), "quotes") or {}
         return {s: q for s in symbols if (q := quote_row(s, raw.get(so.stock(s)) or {}))}
+
+    def market(self) -> list[tuple[Listing, Quote]]:
+        """Schwab can't list the market, so the symbols come from Nasdaq's public file and the prices from Schwab."""
+        rows = scan.listed()
+        chunks = [[x.symbol for x in rows[i:i + 500]] for i in range(0, len(rows), 500)]
+        client, raw = self._get(), {}
+        for r in POOL.map(lambda c: client.get_quotes([so.stock(s) for s in c]), chunks):
+            raw |= _ok(r, "quotes") or {}
+        out = []
+        for x in rows:
+            d = raw.get(so.stock(x.symbol)) or {}
+            if (r := d.get("regular") or {}).get("regularMarketTradeTime"):
+                out.append((dt.datetime.fromtimestamp(r["regularMarketTradeTime"] / 1000, ET).date(), x,
+                            Quote(symbol=x.symbol, last=r.get("regularMarketLastPrice"), change_pct=r.get("regularMarketPercentChange"),
+                                  volume=(d.get("quote") or {}).get("totalVolume"))))
+        return scan.today(out)
 
     def fetch_bars(self, symbol: str, minutes: int | None, days: int, ext: bool) -> list[Bar]:
         name, kept = MINUTES[minutes] if minutes else ("every_day", 12_000)

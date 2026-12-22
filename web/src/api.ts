@@ -76,6 +76,8 @@ export interface Trip {
 export interface Review { stats: Stats; orphans: number; trips: Trip[]; by: Record<"symbol" | "side" | "hour" | "held" | "tag", (Stats & { name: string })[]> }
 export interface Listing { symbol: string; name: string }
 export interface Headline { at?: number | null; text: string; source: string; url?: string | null }
+export interface ScanBody { min_price: number | null; max_price: number | null; min_change: number | null; max_change: number | null; min_volume: number | null; sort: "up" | "down" | "volume" }
+export interface ScanResult { scanned: number; matched: number; at: number; note: string; rows: { symbol: string; name: string; last: number; change_pct: number; volume: number | null }[] }
 export interface Notice { kind: string; title?: string; text?: string; result?: string; at?: number | string }
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -105,6 +107,7 @@ export const api = {
   evaluate: (symbols: string[], tf: string, formulas: string[]) =>
     call<{ rows: Record<string, (number | null)[]>; errors: Record<string, string> }>("POST", "/api/evaluate", { symbols, tf, formulas }),
   search: (q: string) => call<Listing[]>("GET", `/api/search?q=${encodeURIComponent(q.slice(0, 40))}`),
+  scan: (f: ScanBody) => call<ScanResult>("POST", "/api/scan", f),
   news: (symbol: string) => call<Headline[]>("GET", `/api/news/${encodeURIComponent(symbol)}`),
   library: () => call<Library>("GET", "/api/library"),
   saveLibrary: (mine: Library["mine"]) => call("PUT", "/api/library", mine),

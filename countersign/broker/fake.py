@@ -32,6 +32,14 @@ NAMES = {"SPY": "SPDR S&P 500 ETF", "QQQ": "Invesco QQQ Trust", "AAPL": "Apple I
          "TLT": "iShares 20+ Year Treasury Bond ETF", "SGOV": "iShares 0-3 Month Treasury Bond ETF", "VTI": "Vanguard Total Stock Market ETF"}
 
 
+# More to scan. These move and trade harder than the names above, so a demo scan finds something.
+LIVELY = {"AMD": "Advanced Micro Devices", "META": "Meta Platforms", "GOOGL": "Alphabet Inc. Class A", "NFLX": "Netflix Inc.", "INTC": "Intel Corporation",
+          "MU": "Micron Technology", "AVGO": "Broadcom Inc.", "CRM": "Salesforce Inc.", "ORCL": "Oracle Corporation", "UBER": "Uber Technologies",
+          "DIS": "Walt Disney Company", "BA": "Boeing Company", "GE": "GE Aerospace", "F": "Ford Motor Company", "GM": "General Motors", "JPM": "JPMorgan Chase",
+          "BAC": "Bank of America", "XOM": "Exxon Mobil", "CVX": "Chevron Corporation", "KO": "Coca-Cola Company", "PEP": "PepsiCo Inc.", "WMT": "Walmart Inc.",
+          "COST": "Costco Wholesale", "NKE": "Nike Inc.", "SBUX": "Starbucks Corporation", "PFE": "Pfizer Inc.", "LLY": "Eli Lilly and Company", "PLTR": "Palantir Technologies"}
+
+
 def _seed(symbol: str) -> int:
     return int(hashlib.sha256(symbol.encode()).hexdigest()[:8], 16)
 
@@ -43,7 +51,8 @@ class _Book:
         self.symbol = symbol
         rng = random.Random(_seed(symbol))
         start = SEED_PRICES.get(symbol, 20 + rng.random() * 300)
-        self.vol = 0.012 + rng.random() * 0.012          # daily volatility
+        self.vol = (0.012 + rng.random() * 0.012) * (3 if symbol in LIVELY else 1)         # daily volatility
+        self.busy = 0.1 * 60 ** rng.random() if symbol in LIVELY else 1.0
         # Daily history: a walk that ends near the seed price
         days, d = [], dt.date.fromtimestamp(now)
         while len(days) < HISTORY_DAYS:
@@ -96,7 +105,7 @@ class _Book:
             px *= math.exp(rng.gauss(0, step / 2))
             hi, lo = max(hi, px), min(lo, px)
         self.minutes.append({"time": int(t), "open": o, "high": hi, "low": lo, "close": px,
-                             "volume": float(int(rng.uniform(2e3, 6e4)))})
+                             "volume": float(int(rng.uniform(2e3, 6e4) * self.busy))})
         return px
 
     def tick(self, now: float) -> None:
@@ -133,6 +142,7 @@ class FakeAdapter(Adapter):
     id = "fake"
     name = "Demo"
     poll_s = 0.5
+    market_note = f"{len(NAMES | LIVELY)} symbols with made-up prices. A real broker scans the whole US market."
     native = (1,)
 
     def __init__(self, ticking: bool = True, seed_positions: bool = True):
@@ -214,7 +224,12 @@ class FakeAdapter(Adapter):
             return [Bar(**r) for r in [*b.daily, today]]
 
     def search(self, text: str) -> list[Listing]:
-        return rank(text, [Listing(symbol=s, name=n) for s, n in NAMES.items()])
+        return rank(text, [Listing(symbol=s, name=n) for s, n in (NAMES | LIVELY).items()])
+
+    def market(self) -> list[tuple[Listing, Quote]]:
+        names = NAMES | LIVELY
+        quotes = self.quotes(list(names))
+        return [(Listing(symbol=s, name=n), quotes[s]) for s, n in names.items()]
 
     def news(self, symbol: str) -> list[Headline]:
         now = time.time()

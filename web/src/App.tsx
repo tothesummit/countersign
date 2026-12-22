@@ -19,12 +19,13 @@ import Journal from "./panels/Journal";
 import Keys from "./panels/Keys";
 import Messages, { useMessages } from "./panels/Messages";
 import News from "./panels/News";
+import Scan from "./panels/Scan";
 import Watchlist, { type List } from "./panels/Watchlist";
 import Ladder from "./trade/Ladder";
 import Tape from "./trade/Tape";
 import Ticket from "./trade/Ticket";
 
-const TABS = ["messages", "news", "alerts", "agents", "journal", "keys"] as const;
+const TABS = ["messages", "scan", "news", "alerts", "agents", "journal", "keys"] as const;
 type Tab = (typeof TABS)[number];
 const DESKS = ["Trade", "Options", "Portfolio", "Review"] as const;
 type DeskName = (typeof DESKS)[number];
@@ -247,6 +248,7 @@ export default function App() {
           </nav>
           <div className="tab-body">
             {tab === "messages" ? <Messages board={board} onPick={setSymbol} /> : null}
+            {tab === "scan" ? <Scan symbol={symbol} onPick={setSymbol} onSave={(symbols) => saveLists([...(lists ?? []).filter((l) => l.name !== "Scan results"), { name: "Scan results", symbols }])} /> : null}
             {tab === "news" ? <News symbol={symbol} supported={status.capabilities.news} broker={status.broker.name} /> : null}
             {tab === "agents" ? <Agents accounts={accounts} model={status.model} version={version} /> : null}
             {tab === "alerts" ? <Alerts symbol={symbol} quote={q} version={version} lib={lib} /> : null}

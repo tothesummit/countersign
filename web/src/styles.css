@@ -237,7 +237,8 @@ table.wl td { padding: 3px 4px; }
 .pop li { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
 .formula textarea { font-size: 12px; }
 .formula .help code, .formula .help .link { display: inline-block; margin: 0 8px 2px 0; }
-.formula p, .alerts p, .builder p { margin: 4px 0; }
+.scan, .scan form { display: flex; flex-direction: column; gap: 8px; }
+.formula p, .alerts p, .builder p, .scan p { margin: 4px 0; }
 .list { position: relative; flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; padding: 8px 8px 0; }
 .list.active { box-shadow: inset 2px 0 0 var(--blue); }
 .list .pop { left: 6px; right: 6px; top: 36px; width: auto; max-height: 80vh; position: absolute; }
@@ -343,6 +344,7 @@ td.under { padding-left: 16px !important; color: var(--ink2); }
 @media (max-width: 1500px) { .hide-narrow { display: none; } }
 @media (max-width: 1400px) {
   .panes { grid-template-columns: 215px minmax(0, 1fr) 300px; }
+  .tabs button { flex: 1 1 auto; font-size: 11px; padding-left: 2px; padding-right: 2px; }
   .panes.wide { grid-template-columns: minmax(0, 1fr) 320px; }
   .center-split { grid-template-columns: minmax(0, 1fr) 290px; }
   .options { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }

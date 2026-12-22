@@ -43,6 +43,7 @@ class Adapter(abc.ABC):
     name: str = "Broker"
     poll_s: float = 2.0                 # quote polling interval when there is no push stream
     native: tuple[int, ...] = (1, 5, 15, 30)    # minute bar sizes the broker serves itself
+    market_note: str = ""               # what to know about market()'s prices, shown under a scan
 
     @abc.abstractmethod
     def capabilities(self) -> Capabilities: ...
@@ -89,6 +90,10 @@ class Adapter(abc.ABC):
     def news(self, symbol: str) -> list[Headline]:
         """Recent headlines, newest first. Shown to the user, never acted on."""
         raise BrokerError(f"{self.name} doesn't supply news")
+
+    def market(self) -> list[tuple[Listing, Quote]]:
+        """Every US stock and fund that traded in the latest regular session: its price, change and volume. Slow: callers cache it."""
+        raise BrokerError(f"{self.name} can't scan the market")
 
     def depth(self, symbol: str) -> Depth | None:
         """The order book, where the broker gives one."""

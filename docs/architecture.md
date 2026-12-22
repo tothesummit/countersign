@@ -40,6 +40,7 @@ countersign/
 ├── formula.py         the formula language: parse, check, evaluate
 ├── studies.py         the built-in studies and columns, each one a formula
 ├── bars.py            any interval from what the broker serves, symbol combinations, volume by price
+├── scan.py            the market scanner: filters over a snapshot of every US stock
 ├── columns.py         watchlist columns: formulas across many symbols
 ├── options.py         contract symbols, Black-Scholes, worst loss, coverage, payoff
 ├── portfolio.py       greeks per position, the book in shares of one index
@@ -57,7 +58,7 @@ countersign/
 | Compiler | Model | Turns user text into a draft order or agent spec. Imports nothing from the code zone; a test enforces it. |
 | Risk gate | Code | Intent + rules + account + positions + quote → pass/fail with a reason per check, plus cautions. No model. |
 | Approval | Code | The only place an `ApprovedTicket` can be constructed. |
-| Broker adapter | Code | Talks to one broker's API. `place()` and `replace()` accept only an `ApprovedTicket`. |
+| Broker adapter | Code | Talks to one broker's API. One exception: Schwab can't list the market, so a scan there first downloads Nasdaq's public symbol file, at most once a day. That request carries nothing about you. `place()` and `replace()` accept only an `ApprovedTicket`. |
 | Journal | Code | Append-only record of every intent, preview, approval, send, fill, reject, cancel, halt and agent event. |
 | Agent runner | Code | Evaluates standing-instruction triggers and journals what each would do. Routes nothing. |
 
@@ -163,6 +164,7 @@ class Adapter(ABC):
     def option_quotes(self, symbols) -> dict[str, OptionQuote]: ...
     def depth(self, symbol) -> Depth | None: ...
     def search(self, q) -> list[Listing]: ...            # find a symbol by name
+    def market(self) -> list[tuple[Listing, Quote]]: ... # every US stock, for the scanner
     def news(self, symbol) -> list[Headline]: ...        # to read only; never reaches the model or a ticket
     def preview(self, intent: Intent) -> BrokerPreview: ...   # broker-side validation, routes nothing
     def place(self, ticket: ApprovedTicket) -> OrderAck: ...
