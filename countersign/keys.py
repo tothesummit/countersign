@@ -19,6 +19,7 @@ NAMES: dict[str, tuple[str, ...]] = {
     "schwab.app_key": ("SCHWAB_APP_KEY", "SCHWAB_API_KEY"),
     "schwab.app_secret": ("SCHWAB_APP_SECRET", "SCHWAB_API_SECRET"),
     "schwab.token": (),                 # OAuth token JSON: keychain only, never env
+    "data.alphavantage": ("ALPHAVANTAGE_API_KEY", "ALPHA_VANTAGE_API_KEY"),
     "model.anthropic": ("ANTHROPIC_API_KEY",),
     "model.openai": ("OPENAI_API_KEY",),
 }

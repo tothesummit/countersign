@@ -23,7 +23,7 @@ def isolated(tmp_path, monkeypatch):
     monkeypatch.setenv("COUNTERSIGN_HOME", str(tmp_path / "home"))
     for env in ("APCA_API_KEY_ID", "ALPACA_API_KEY", "APCA_API_SECRET_KEY", "ALPACA_SECRET_KEY", "ALPACA_API_SECRET",
                 "SCHWAB_APP_KEY", "SCHWAB_API_KEY", "SCHWAB_APP_SECRET", "SCHWAB_API_SECRET", "ANTHROPIC_API_KEY",
-                "OPENAI_API_KEY", "COUNTERSIGN_MODEL"):
+                "OPENAI_API_KEY", "ALPHAVANTAGE_API_KEY", "ALPHA_VANTAGE_API_KEY", "COUNTERSIGN_MODEL"):
         monkeypatch.delenv(env, raising=False)
     kr = MemoryKeyring()
     monkeypatch.setattr("countersign.keys.keyring.get_password", kr.get_password)

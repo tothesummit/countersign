@@ -138,6 +138,16 @@ countersign keys set model.anthropic     # or model.openai
 
 Or choose **Local** in the Keys tab and point it at any OpenAI-compatible server, such as Ollama. The model sees the words you type and your account names. It never sees balances and can't reach your broker.
 
+## Earnings dates
+
+Neither broker supplies them, so the **Earnings** tab uses Alpha Vantage. Get a [free key](https://www.alphavantage.co/support/#api-key), then paste it in the Keys tab or run:
+
+```bash
+countersign keys set data.alphavantage
+```
+
+Countersign downloads the whole calendar once a day, so Alpha Vantage never sees which symbols you follow. A date marked **projected** is a guess that can be more than a week off, and some companies are missing. Check the company's own site before you trade around a report.
+
 ## Your rules
 
 Your limits live in `~/.countersign/rules.yaml`. Countersign reads the file before every order, so an edit takes effect at once.
@@ -164,7 +174,7 @@ accounts: {}
 **Remove:** delete your keys first, while the command still exists.
 
 ```bash
-for k in alpaca.key_id alpaca.secret schwab.app_key schwab.app_secret schwab.token model.anthropic model.openai; do countersign keys delete $k; done
+for k in alpaca.key_id alpaca.secret schwab.app_key schwab.app_secret schwab.token data.alphavantage model.anthropic model.openai; do countersign keys delete $k; done
 uv tool uninstall countersign
 ```
 

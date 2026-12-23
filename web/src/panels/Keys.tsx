@@ -58,6 +58,10 @@ export default function Keys({ status, onDone }: { status: Status; onDone: () =>
       ) : null}
       {msg ? <div className="small">{msg}</div> : null}
 
+      <div className="label">Earnings dates (optional)</div>
+      <p className="small muted">Get a free key at alphavantage.co/support.</p>
+      <KeyRow name="data.alphavantage" label="Alpha Vantage key" set={k["data.alphavantage"]} onDone={onDone} />
+
       <div className="label">Model (for compiling English)</div>
       <div className="grid2">
         <label>Provider<select value={provider} onChange={(e) => setProvider(e.target.value)}>

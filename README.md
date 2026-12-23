@@ -53,7 +53,7 @@ Four workspaces share one symbol, one account and one approval panel.
 
 | Workspace | What's there |
 |---|---|
-| **Trade** | Up to six charts at any interval from a minute to a year, and more in windows of their own. 48 studies, 14 drawing tools (pitchfork, fib retracement and extension, anchored VWAP, risk and reward), volume by price, comparison and replay. A price ladder with volume and profit at each price, an order ticket, time and sales, two watchlists, a scan of the whole US market by price, change and volume, headlines where the broker supplies them, positions and working orders. Find a symbol by company name. Save layouts by name. Drag an order on the chart to move it. |
+| **Trade** | Up to six charts at any interval from a minute to a year, and more in windows of their own. 48 studies, 14 drawing tools (pitchfork, fib retracement and extension, anchored VWAP, risk and reward), volume by price, comparison and replay. A price ladder with volume and profit at each price, an order ticket, time and sales, two watchlists, a scan of the whole US market by price, change and volume, an earnings calendar, headlines where the broker supplies them, positions and working orders. Find a symbol by company name. Save layouts by name. Drag an order on the chart to move it. |
 | **Options** | The chain with greeks, and a builder for up to four legs at one net price: verticals, condors, butterflies, calendars, covered calls. Profit and loss against price, date and volatility, with break-evens and the most you can lose. |
 | **Portfolio** | Greeks for every position, the whole book restated in shares of one index, close and roll. |
 | **Review** | Your finished trades, from the journal: win rate, profit factor, worst stretch, by symbol, hour, time held or tag. Add notes, export to CSV. |
@@ -69,7 +69,7 @@ crosses_above(fast, vwap()) and volume > 1.5 * sma(volume, 20)[1]
 
 It is arithmetic on price bars and nothing else. It can't read a file, reach the network or place an order, so a formula someone sends you can be wrong but not dangerous.
 
-**Coming from thinkorswim or TradingView?** The daily tools are here: ladder, multi-chart, drawing, custom studies, spreads, risk curves, replay. There's a basic market scanner (price, change on the day, volume), but not one that scans on studies or your own formulas. Not here: futures, forex or crypto, strategy backtesting, conditional orders, an earnings calendar, historical option chains, a mobile app. Both of those have far bigger study libraries.
+**Coming from thinkorswim or TradingView?** The daily tools are here: ladder, multi-chart, drawing, custom studies, spreads, risk curves, replay. There's a basic market scanner (price, change on the day, volume), but not one that scans on studies or your own formulas. Not here: futures, forex or crypto, strategy backtesting, conditional orders, an economic calendar, historical option chains, a mobile app. Both of those have far bigger study libraries.
 
 What's in, what's later and what's left out on purpose: [`docs/spec-v0.2.md`](docs/spec-v0.2.md)
 

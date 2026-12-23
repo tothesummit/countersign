@@ -41,6 +41,7 @@ countersign/
 ├── studies.py         the built-in studies and columns, each one a formula
 ├── bars.py            any interval from what the broker serves, symbol combinations, volume by price
 ├── scan.py            the market scanner: filters over a snapshot of every US stock
+├── earnings.py        the earnings calendar: one download a day from Alpha Vantage, with the user's key
 ├── columns.py         watchlist columns: formulas across many symbols
 ├── options.py         contract symbols, Black-Scholes, worst loss, coverage, payoff
 ├── portfolio.py       greeks per position, the book in shares of one index
@@ -59,6 +60,7 @@ countersign/
 | Risk gate | Code | Intent + rules + account + positions + quote → pass/fail with a reason per check, plus cautions. No model. |
 | Approval | Code | The only place an `ApprovedTicket` can be constructed. |
 | Broker adapter | Code | Talks to one broker's API. One exception: Schwab can't list the market, so a scan there first downloads Nasdaq's public symbol file, at most once a day. That request carries nothing about you. `place()` and `replace()` accept only an `ApprovedTicket`. |
+| Earnings calendar | Code | Optional. With your own free Alpha Vantage key, downloads the whole calendar at most once a day, or again after 10 minutes if that fails. The request carries the key and no symbols. Dates are shown, never acted on. |
 | Journal | Code | Append-only record of every intent, preview, approval, send, fill, reject, cancel, halt and agent event. |
 | Agent runner | Code | Evaluates standing-instruction triggers and journals what each would do. Routes nothing. |
 

@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, type Depth, type Library, type Notice, type Order, type Position, type Quote, type Status } from "./api";
+import { api, type Depth, type EarningsCalendar, type Library, type Notice, type Order, type Position, type Quote, type Status } from "./api";
 import { Approval, useDesk } from "./approval/Desk";
 import Chart from "./chart/Chart";
 import Options, { type Draft } from "./desks/Options";
 import Portfolio from "./desks/Portfolio";
 import Review from "./desks/Review";
 import { askText, tell } from "./lib/Ask";
-import { pct, px, qty as size } from "./lib/format";
 import Layouts from "./lib/Layouts";
+import { SYMBOL, pct, px, qty as size } from "./lib/format";
 import { breakEven, canBreakEven } from "./lib/moves";
 import { orderAt, say, type Setup } from "./lib/orders";
 import SymbolBox from "./lib/SymbolBox";
@@ -15,6 +15,7 @@ import { stored as saved, useStored } from "./lib/stored";
 import Agents from "./panels/Agents";
 import Alerts from "./panels/Alerts";
 import Book from "./panels/Book";
+import Earnings, { reportDay, reportSoon } from "./panels/Earnings";
 import Journal from "./panels/Journal";
 import Keys from "./panels/Keys";
 import Messages, { useMessages } from "./panels/Messages";
@@ -25,7 +26,7 @@ import Ladder from "./trade/Ladder";
 import Tape from "./trade/Tape";
 import Ticket from "./trade/Ticket";
 
-const TABS = ["messages", "scan", "news", "alerts", "agents", "journal", "keys"] as const;
+const TABS = ["messages", "scan", "earnings", "news", "alerts", "agents", "journal", "keys"] as const;
 type Tab = (typeof TABS)[number];
 const DESKS = ["Trade", "Options", "Portfolio", "Review"] as const;
 type DeskName = (typeof DESKS)[number];
@@ -52,6 +53,8 @@ export default function App() {
   const [centerTab, setCenterTab] = useState<"ladder" | "ticket" | "tape">(() => saved("cs.center", "ladder"));
   const [notices, setNotices] = useState<(Notice & { id: number })[]>([]);
   const [version, setVersion] = useState(0);
+  const [cal, setCal] = useState<EarningsCalendar | null>(null);
+  const [calErr, setCalErr] = useState("");
   const [setup, setSetup] = useState<Setup>(() => ({ account: "", qty: "10", tif: "day", stop: "", target: "", ext: false, ...saved<Partial<Setup>>("cs.setup", {}) }));
   const [streamLive, setStreamLive] = useState(false);
 
@@ -80,6 +83,18 @@ export default function App() {
   const saveLists = (next: List[]) => { setLists(next); api.saveWatchlists(next).catch(() => undefined); };
   const show = useCallback((slot: number, syms: string[]) => setShown((o) => ({ ...o, [slot]: syms })), []);
   const held = useMemo(() => [...new Set(positions.filter((p) => p.account === acct?.id).map((p) => p.underlying ?? p.symbol))].sort(), [positions, acct?.id]);
+
+  // ---------------------------------------------------------- earnings dates: one download a day, shared by the tab and the quote bar
+  const calKey = status?.keys["data.alphavantage"];
+  useEffect(() => {
+    if (calKey === undefined) return;
+    const load = () => api.earnings().then((c) => { setCal(c); setCalErr(""); }).catch((e) => setCalErr(e.message));
+    load();
+    const t = setInterval(load, 3_600_000);
+    return () => clearInterval(t);
+  }, [calKey]);
+  const mine = useMemo(() => [...new Set([...held, ...(lists ?? []).flatMap((l) => l.symbols)])].filter((s) => SYMBOL.test(s)).sort(), [held, lists]);
+  const report = cal?.rows.find((r) => r.symbol === symbol);
 
   // ---------------------------------------------------------- quotes: the stream, with polling as the fallback
   const watched = useMemo(() => [...new Set([symbol, ...Object.values(shown).flat(), ...positions.map((p) => p.underlying ?? p.symbol)])].filter(Boolean).sort().slice(0, 200), [symbol, shown, positions]);
@@ -211,6 +226,7 @@ export default function App() {
             <span className={(q?.change_pct ?? 0) < 0 ? "neg" : "pos"}>{pct(q?.change_pct)}</span>
             <span className="muted small">bid {px(q?.bid)} × {q?.bid_size ? size(q.bid_size) : "—"} · ask {px(q?.ask)} × {q?.ask_size ? size(q.ask_size) : "—"}</span>
             <span className="muted small hide-narrow">H {px(q?.high)} · L {px(q?.low)} · Vol {q?.volume ? size(q.volume) : "—"}</span>
+            {report ? <span className={`report small ${reportSoon(report) ? "warn" : "muted"}`} title={`${report.name}: ${reportDay(report.date)}, ${report.when || "a projected date that can be more than a week off"}`}>Earnings {report.when ? "" : "~"}{reportDay(report.date).slice(5)}</span> : null}
             <span className="grow" />
             {view === "Trade" ? <>
               <div className="seg tiny" role="group" aria-label="Charts shown">{([1, 2, 4, 6] as const).map((n) => <button key={n} type="button" className={charts === n ? "on" : ""} onClick={() => setCharts(n)}>{n}{n === 1 ? " chart" : ""}</button>)}</div>
@@ -249,6 +265,7 @@ export default function App() {
           <div className="tab-body">
             {tab === "messages" ? <Messages board={board} onPick={setSymbol} /> : null}
             {tab === "scan" ? <Scan symbol={symbol} onPick={setSymbol} onSave={(symbols) => saveLists([...(lists ?? []).filter((l) => l.name !== "Scan results"), { name: "Scan results", symbols }])} /> : null}
+            {tab === "earnings" ? <Earnings cal={cal} err={calErr} mine={mine} symbol={symbol} onPick={setSymbol} onKeys={() => setTab("keys")} /> : null}
             {tab === "news" ? <News symbol={symbol} supported={status.capabilities.news} broker={status.broker.name} /> : null}
             {tab === "agents" ? <Agents accounts={accounts} model={status.model} version={version} /> : null}
             {tab === "alerts" ? <Alerts symbol={symbol} quote={q} version={version} lib={lib} /> : null}

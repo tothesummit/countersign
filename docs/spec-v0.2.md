@@ -81,7 +81,7 @@ already journals every order with the words that produced it, so a trade review 
 | Save a chart as a picture | Now | |
 | Save an arrangement of charts, studies and lists by name | Now | |
 | Replay | v0.1 | |
-| Earnings, dividends and splits on the chart | Later | neither broker API supplies earnings dates |
+| Earnings, dividends and splits on the chart | Later | the next earnings date shows beside the quote |
 | Strategy backtesting | **No** | a research tool with its own ways to mislead; out of scope |
 
 ### Finding things
@@ -92,7 +92,8 @@ already journals every order with the words that produced it, so a trade review 
 | Your own columns | Now | any formula |
 | Find a symbol by company name; paste or copy a whole list | Now | |
 | Headlines for a symbol | Now | Alpaca and demo; Schwab's API has none. Read only: a headline can't fill a ticket |
-| Economic and earnings calendars | Later | neither broker API supplies them |
+| Earnings calendar, for your symbols or every company | Now | needs a free Alpha Vantage key. Dates without a time of day are projected and can be more than a week off; some companies are missing |
+| Economic calendar | Later | neither broker API supplies one |
 | Scan the whole US market by price, change on the day and volume | Now | regular hours; Alpaca's free feed runs 15 minutes late |
 | Scan for a formula | No | it needs price history for every stock; sorting a list by your own column covers part of it |
 
